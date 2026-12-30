@@ -92,14 +92,21 @@ async function main() {
     .split('\n').map((l, i) => i === 0 ? l : '        ' + l).join('\n');
 
   const html = fs.readFileSync('index.html', 'utf8');
+  const marker = /\/\/ NOTION_SYNC_START[\s\S]*?\/\/ NOTION_SYNC_END/;
+
+  if (!marker.test(html)) {
+    console.error('エラー: index.html に同期マーカーが見つかりません');
+    process.exit(1);
+  }
+
   const updated = html.replace(
-    /\/\/ NOTION_SYNC_START[\s\S]*?\/\/ NOTION_SYNC_END/,
-    `// NOTION_SYNC_START（Notionと同期されるのは〜13課のみ）\n        ${deckJson}\n        // NOTION_SYNC_END`
+    marker,
+    () => `// NOTION_SYNC_START（Notionと同期されるのは〜13課のみ）\n        ${deckJson}\n        // NOTION_SYNC_END`
   );
 
   if (html === updated) {
-    console.error('エラー: index.html に同期マーカーが見つかりません');
-    process.exit(1);
+    console.log('Notionに変更はありません（index.html はそのまま）');
+    return;
   }
 
   fs.writeFileSync('index.html', updated, 'utf8');
